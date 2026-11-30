@@ -9,3 +9,5 @@ CREATE SCHEMA IF NOT EXISTS gold;
 CREATE ROLE etl_writer LOGIN;
 CREATE ROLE dbt_transformer LOGIN;
 CREATE ROLE mel_analyst LOGIN;
+
+CREATE EXTENSION IF NOT EXISTS fuzzystrmatch SCHEMA public;

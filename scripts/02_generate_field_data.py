@@ -491,12 +491,32 @@ def to_xml(payload, id_string, version):
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
+def submitted_in_kobo(asset_uid):
+    """Instance IDs already in Kobo for one form (used when there is no local state file, e.g. in the cloud)."""
+    server, token = os.getenv("KOBO_SERVER").rstrip("/"), os.getenv("KOBO_TOKEN")
+    url = f"{server}/api/v2/assets/{asset_uid}/data/"
+    params = {"format": "json", "limit": 5000, "fields": json.dumps(["meta/instanceID"])}
+    ids = set()
+    while url:
+        response = requests.get(url, params=params, headers={"Authorization": f"Token {token}"}, timeout=120)
+        response.raise_for_status()
+        page = response.json()
+        ids.update(r.get("meta/instanceID") for r in page["results"])
+        url, params = page["next"], None
+    return ids
+
+
 def submit_daily(records, today, dry_run):
     state = load_state()
-    if "history_cutoff" not in state:
-        raise SystemExit("Run --mode history first.")
-    cutoff = date.fromisoformat(state["history_cutoff"])
+    cutoff_text = state.get("history_cutoff") or os.getenv("HISTORY_CUTOFF")
+    if not cutoff_text:
+        raise SystemExit("Run --mode history first, or set HISTORY_CUTOFF.")
+    cutoff = date.fromisoformat(cutoff_text)
     done = set(state.get("submitted", []))
+    if not STATE_FILE.exists() and not dry_run:
+        for env in FORMS.values():
+            done |= submitted_in_kobo(os.getenv(env))
+        state = {"history_cutoff": cutoff_text}
     due = [(f, s, p) for f, s, p in records
            if cutoff < s.date() <= today and p["meta/instanceID"] not in done]
     print(f"{len(due)} records synced between {cutoff + timedelta(days=1)} and {today}.")

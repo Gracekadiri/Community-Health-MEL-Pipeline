@@ -1,0 +1,16 @@
+.env
+config/*.env
+.venv/
+venv/
+.git/
+__pycache__/
+*.pyc
+data/generated/
+dbt_transforms/target/
+dbt_transforms/logs/
+logs/
+docs/
+powerbi/
+kobo/
+*-key.json
+*service-account*.json
