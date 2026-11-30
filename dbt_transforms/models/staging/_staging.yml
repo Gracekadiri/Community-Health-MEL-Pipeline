@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: stg_kobo__registrations
+    description: Child registrations from Kobo, one row per submission, typed. Caregiver phone is hashed.
+    columns:
+      - name: instance_id
+        data_tests: [unique, not_null]
+      - name: child_id
+        data_tests: [not_null]
+
+  - name: stg_kobo__visits
+    description: CHW visits from Kobo, one row per submission, typed.
+    columns:
+      - name: instance_id
+        data_tests: [unique, not_null]
+
+  - name: stg_kobo__stock
+    description: Weekly facility vaccine stock reports from Kobo.
+    columns:
+      - name: instance_id
+        data_tests: [unique, not_null]
+
+  - name: stg_airtable__facilities
+    description: Master facility list (latest Airtable load).
+    columns:
+      - name: facility_id
+        data_tests: [unique, not_null]
+
+  - name: stg_airtable__chws
+    description: CHW roster (latest Airtable load).
+    columns:
+      - name: chw_id
+        data_tests: [unique, not_null]
+      - name: facility_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_airtable__facilities')
+                field: facility_id
+
+  - name: stg_airtable__partners
+    columns:
+      - name: partner_id
+        data_tests: [unique, not_null]
+
+  - name: stg_airtable__staff
+    columns:
+      - name: staff_id
+        data_tests: [unique, not_null]
+
+  - name: stg_airtable__targets
+    columns:
+      - name: target_id
+        data_tests: [unique, not_null]

@@ -4,9 +4,10 @@ mcv1_coverage_target_pct,90,pct,Measles 1 coverage target
 coverage_amber_floor_pct,70,pct,"Below this, coverage is in the deepest shortfall band"
 dropout_max_pct,10,pct,Penta 1 to Penta 3 or Measles 1 to Measles 2 dropout above this is a problem (WHO)
 over_reporting_pct,110,pct,Coverage above this share of the catchment estimate is flagged
-chw_inactive_days,7,days,CHW with no submissions for this long is flagged
+chw_inactive_days,14,days,CHW with no visits or registrations for this long is flagged (caseloads are small)
 low_stock_days,14,days,Vaccine stock under this many days of average use is flagged
-wastage_max_pct,20,pct,Vaccine wastage above this share of doses used is flagged (multi-dose vials waste some by design)
+wastage_max_pct_penta,20,pct,Penta wastage above this share of doses used is flagged
+wastage_max_pct_measles,50,pct,Measles wastage above this share is flagged (10-dose vials are discarded after 6 hours; small sessions waste more)
 callback_sample_pct,5,pct,Share of recorded doses selected each week for a caregiver phone check
 callback_mismatch_max_pct,10,pct,Reported vs verified gap above this flags the LGA or CHW
 gps_max_km_from_facility,15,km,Visit further than this from the CHW's facility is flagged

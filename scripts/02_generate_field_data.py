@@ -38,7 +38,7 @@ from dotenv import load_dotenv
 # ----------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 REFERENCE_DIR = PROJECT_ROOT / "data" / "reference"
-SEEDS_DIR = PROJECT_ROOT / "seeds"
+SEEDS_DIR = PROJECT_ROOT / "dbt_transforms" / "seeds"
 OUTPUT_DIR = PROJECT_ROOT / "data" / "generated"
 STATE_FILE = OUTPUT_DIR / "state.json"
 

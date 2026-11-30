@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    tables:
+      - name: kobo_submissions
+        description: One row per Kobo submission; payload holds the record as received.
+      - name: airtable_records
+        description: One row per Airtable record from the reference bases.

@@ -1,0 +1,29 @@
+name: community_health_mel
+version: "1.0.0"
+profile: community_health_mel
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  # Date the reports are calculated for. Defaults to today; override with --vars '{as_of_date: 2026-11-26}'.
+  as_of_date: null
+
+models:
+  community_health_mel:
+    staging:
+      +schema: silver
+      +materialized: view
+    intermediate:
+      +schema: silver
+      +materialized: table
+    marts:
+      +schema: gold
+      +materialized: table
+
+seeds:
+  community_health_mel:
+    +schema: silver

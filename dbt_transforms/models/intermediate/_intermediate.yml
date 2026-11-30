@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: int_child_id_map
+    description: Maps every registered child ID to the ID it is counted under after deduplication.
+    columns:
+      - name: child_id
+        data_tests: [unique, not_null]
+      - name: match_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [unique, merged_duplicate, possible_duplicate]
+
+  - name: int_children
+    description: The child register, one row per real child (strong duplicates merged).
+    columns:
+      - name: child_id
+        data_tests: [unique, not_null]
+      - name: partner_id
+        data_tests: [not_null]
+
+  - name: int_visits
+    description: Visits matched to a registered child, with typo correction and duplicate-submission flags.
+    columns:
+      - name: instance_id
+        data_tests: [unique, not_null]
+      - name: id_match
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [exact, typo_corrected, unmatched]
+
+  - name: int_doses
+    description: One row per child per milestone dose, earliest recorded date.
+
+  - name: int_child_schedule
+    description: One row per child per milestone with due date and status as of the reporting date.
+    columns:
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [given_on_time, given_late, given_date_unknown, exited, waiting_previous_dose,
+                         missed_aged_out, not_yet_due, due, overdue, defaulter]
+
+  - name: int_stock_weekly
+    description: One row per facility, week and vaccine, with reconciliation and days of stock.

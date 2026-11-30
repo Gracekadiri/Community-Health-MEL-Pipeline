@@ -1,0 +1,9 @@
+snapshots:
+  - name: snap_chw_roster
+    description: History of the CHW roster, so changes such as a CHW leaving or moving facility are kept.
+    relation: ref('stg_airtable__chws')
+    config:
+      schema: silver
+      unique_key: chw_id
+      strategy: check
+      check_cols: all

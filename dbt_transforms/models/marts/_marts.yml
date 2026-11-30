@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar with week, month, quarter, epidemiological week and season.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_facility
+    description: Programme facilities with location, partner and cold-chain status.
+    columns:
+      - name: facility_id
+        data_tests: [unique, not_null]
+
+  - name: dim_chw
+    description: CHWs with their facility, partner and supervisor.
+    columns:
+      - name: chw_id
+        data_tests: [unique, not_null]
+
+  - name: dim_child
+    description: One row per child. Contains no names or phone numbers.
+    columns:
+      - name: child_id
+        data_tests: [unique, not_null]
+      - name: facility_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_facility')
+                field: facility_id
+
+  - name: fct_child_schedule
+    description: Each child's status for each vaccine milestone; drives overdue lists and cohort coverage.
+
+  - name: fct_doses
+    description: Every dose given, one row per child per milestone.
+    columns:
+      - name: child_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_child')
+                field: child_id
+
+  - name: fct_visits
+    description: Every visit submission, with ID matching, duplicate and GPS checks.
+    columns:
+      - name: instance_id
+        data_tests: [unique, not_null]
+      - name: id_match
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [exact, typo_corrected]
+              config:
+                severity: warn
+
+  - name: fct_stock_weekly
+    description: Weekly vaccine stock per facility with low-stock, stockout, wastage and reconciliation flags.
+
+  - name: mart_facility_monthly
+    description: Monthly doses per facility against targets, in the monthly DHIS2 report layout.
+
+  - name: fct_flags
+    description: The follow-up list. One row per open issue with category, recommended action and owner.
+    columns:
+      - name: rule_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('action_rules')
+                field: rule_id
