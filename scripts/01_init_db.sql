@@ -20,6 +20,8 @@ GRANT USAGE, CREATE ON SCHEMA gold TO dbt_transformer;
 
 GRANT USAGE ON SCHEMA gold TO mel_analyst;
 
+GRANT etl_writer, dbt_transformer TO CURRENT_USER;
+
 -- 5. Table access, including tables created later
 ALTER DEFAULT PRIVILEGES FOR ROLE etl_writer IN SCHEMA bronze
     GRANT SELECT ON TABLES TO dbt_transformer;
