@@ -52,7 +52,7 @@ jobs:
         run: |
           psql -h localhost -U postgres -d chmel -v ON_ERROR_STOP=1 -f scripts/01_init_db.sql
           psql -h localhost -U postgres -d chmel -c "ALTER ROLE etl_writer PASSWORD 'ci_etl'; ALTER ROLE dbt_transformer PASSWORD 'ci_dbt';"
-          PGPASSWORD=ci_etl psql -h localhost -U etl_writer -d chmel -v ON_ERROR_STOP=1 -f scripts/03_bronze_tables.sql
+          PGPASSWORD=ci_etl psql -h localhost -U etl_writer -d chmel -v ON_ERROR_STOP=1 -f scripts/02_bronze_tables.sql
 
       - name: dbt build (models and tests on an empty warehouse)
         run: dbt build
