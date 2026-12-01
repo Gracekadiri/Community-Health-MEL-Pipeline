@@ -1,0 +1,73 @@
+name: Nightly pipeline
+
+on:
+  schedule:
+    - cron: "17 1 * * *"   # 01:17 UTC = 02:17 Lagos, every day
+  workflow_dispatch:         # adds a "Run workflow" button for manual runs
+
+concurrency:
+  group: nightly-pipeline
+  cancel-in-progress: false
+
+jobs:
+  generate-field-data:
+    name: New field submissions to Kobo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Submit today's records to Kobo
+        env:
+          KOBO_SERVER: ${{ secrets.KOBO_SERVER }}
+          KOBO_TOKEN: ${{ secrets.KOBO_TOKEN }}
+          KOBO_REGISTRATION_UID: ${{ secrets.KOBO_REGISTRATION_UID }}
+          KOBO_VISIT_UID: ${{ secrets.KOBO_VISIT_UID }}
+          KOBO_STOCK_UID: ${{ secrets.KOBO_STOCK_UID }}
+          HISTORY_CUTOFF: "2026-09-26"
+        run: python tools/generate_field_data.py --mode daily
+
+  pipeline:
+    name: Extract, load and dbt build
+    needs: generate-field-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the pipeline image
+        run: docker build -t chmel-pipeline .
+
+      - name: Run the pipeline against Neon
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: "5432"
+          DB_NAME: chmel
+          PGSSLMODE: require
+          ETL_WRITER_PASSWORD: ${{ secrets.ETL_WRITER_PASSWORD }}
+          DBT_TRANSFORMER_PASSWORD: ${{ secrets.DBT_TRANSFORMER_PASSWORD }}
+          KOBO_SERVER: ${{ secrets.KOBO_SERVER }}
+          KOBO_TOKEN: ${{ secrets.KOBO_TOKEN }}
+          KOBO_REGISTRATION_UID: ${{ secrets.KOBO_REGISTRATION_UID }}
+          KOBO_VISIT_UID: ${{ secrets.KOBO_VISIT_UID }}
+          KOBO_STOCK_UID: ${{ secrets.KOBO_STOCK_UID }}
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_MFL_BASE_ID: ${{ secrets.AIRTABLE_MFL_BASE_ID }}
+          AIRTABLE_PROGRAMME_BASE_ID: ${{ secrets.AIRTABLE_PROGRAMME_BASE_ID }}
+          PII_HASH_KEY: ${{ secrets.PII_HASH_KEY }}
+        run: |
+          docker run --rm \
+            -e DB_HOST -e DB_PORT -e DB_NAME -e PGSSLMODE \
+            -e ETL_WRITER_PASSWORD -e DBT_TRANSFORMER_PASSWORD \
+            -e KOBO_SERVER -e KOBO_TOKEN \
+            -e KOBO_REGISTRATION_UID -e KOBO_VISIT_UID -e KOBO_STOCK_UID \
+            -e AIRTABLE_TOKEN -e AIRTABLE_MFL_BASE_ID -e AIRTABLE_PROGRAMME_BASE_ID \
+            -e PII_HASH_KEY \
+            chmel-pipeline
