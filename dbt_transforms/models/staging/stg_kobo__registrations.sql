@@ -25,7 +25,7 @@ select
     payload->>'caregiver_name'                        as caregiver_name,
     payload->>'caregiver_relationship'                as caregiver_relationship,
     case when payload->>'caregiver_phone' is not null
-         then encode(sha256(convert_to('{{ env_var("PII_HASH_KEY") }}' || (payload->>'caregiver_phone'), 'UTF8')), 'hex')
+         then encode(sha256(convert_to('{{ env_var("PII_HASH_KEY") | trim }}' || (payload->>'caregiver_phone'), 'UTF8')), 'hex')
     end                                               as caregiver_phone_hash,
     (payload->>'consent_followup') = 'yes'            as consent_followup,
     payload->>'history/history_source'                as history_source,
