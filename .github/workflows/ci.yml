@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -35,9 +38,9 @@ jobs:
       DBT_PROFILES_DIR: dbt_transforms
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
@@ -56,3 +59,31 @@ jobs:
 
       - name: dbt build (models and tests on an empty warehouse)
         run: dbt build
+
+      - name: Generate dbt docs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          dbt docs generate --static
+          mkdir -p site
+          cp dbt_transforms/target/static_index.html site/index.html
+
+      - name: Upload docs site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  publish-docs:
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

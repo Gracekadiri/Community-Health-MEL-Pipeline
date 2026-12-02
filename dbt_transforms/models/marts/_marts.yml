@@ -5,71 +5,222 @@ models:
     description: Calendar with week, month, quarter, epidemiological week and season.
     columns:
       - name: date_day
+        description: The calendar date. One row per day.
         data_tests: [unique, not_null]
+      - name: week_start
+        description: Monday of the week the date falls in.
+      - name: month_start
+        description: First day of the month.
+      - name: quarter_start
+        description: First day of the quarter.
+      - name: month_label
+        description: Month name for report labels, e.g. "Nov 2026".
+      - name: quarter_label
+        description: Quarter label for report labels, e.g. "Q4 2026".
+      - name: epi_year
+        description: Epidemiological year the date belongs to.
+      - name: epi_week
+        description: Epidemiological week number, as used in disease surveillance reporting.
+      - name: season
+        description: Rainy or dry season, used to explain access problems in outreach.
 
   - name: dim_facility
     description: Programme facilities with location, partner and cold-chain status.
     columns:
       - name: facility_id
+        description: Facility code from the master facility list.
         data_tests: [unique, not_null]
+      - name: facility_type
+        description: Type of facility, from the master facility list.
+      - name: partner_id
+        description: Implementing partner responsible for the facility.
+      - name: chw_count
+        description: Number of CHWs attached to the facility, including those who have left.
+      - name: has_vaccine_fridge
+        description: Whether the facility has a vaccine fridge. Facilities without one depend on collection from a neighbouring store.
 
   - name: dim_chw
     description: CHWs with their facility, partner and supervisor.
     columns:
       - name: chw_id
+        description: CHW code from the programme roster.
         data_tests: [unique, not_null]
+      - name: supervisor_id
+        description: Staff ID of the CHW's supervisor; flags are routed to this person.
+      - name: supervisor_email
+        description: Work email used for alerts and digests. Staff contact details only; no beneficiary data.
+      - name: status
+        description: active or left.
+      - name: end_date
+        description: Date the CHW left the programme; empty while active.
 
   - name: dim_child
-    description: One row per child. Contains no names or phone numbers.
+    description: One row per child after duplicate registrations are merged. Contains no names or phone numbers.
     columns:
       - name: child_id
+        description: Programme child ID. Where duplicate registrations were merged, this is the ID that was kept.
         data_tests: [unique, not_null]
       - name: facility_id
+        description: Facility whose catchment the child belongs to.
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_facility')
                 field: facility_id
+      - name: birth_month
+        description: Date of birth rounded to the month. The exact date stays in silver to reduce the risk of identifying a child.
+      - name: dob_is_estimated
+        description: True when the caregiver did not know the exact date of birth and the CHW estimated it.
+      - name: age_months
+        description: Age in completed months on the reporting date.
+      - name: age_group
+        description: Age band used in reports (0-23 months, in bands).
+      - name: is_active
+        description: True if the child is still under follow-up on the reporting date (younger than 730 days and not exited).
+      - name: was_zero_dose_at_registration
+        description: True if the child was at least 6 weeks old at registration with no previous vaccination (no card or recall history).
+      - name: is_zero_dose_now
+        description: True if an active child aged 6 weeks or older still has no Penta1 on the reporting date. The programme's main equity indicator.
+      - name: has_caregiver_phone
+        description: Whether a caregiver phone number was recorded. The number itself is never in gold.
+      - name: is_possible_duplicate
+        description: True if the child looks similar to another registration but not similar enough to merge automatically. Needs supervisor review.
+      - name: possible_duplicate_of
+        description: The child ID this record may duplicate.
+      - name: exit_status
+        description: Why follow-up ended, e.g. moved away or died. Empty while under follow-up.
 
   - name: fct_child_schedule
-    description: Each child's status for each vaccine milestone; drives overdue lists and cohort coverage.
+    description: >
+      One row per child per milestone (Penta1, Penta3, MCV1, MCV2) with its due date and status on the reporting date.
+      Drives the overdue lists and cohort coverage.
+    columns:
+      - name: milestone
+        description: penta1, penta3, mcv1 or mcv2.
+      - name: due_date
+        description: Date the dose is due, from age or from the previous dose plus the minimum interval.
+      - name: overdue_from
+        description: Due date plus 28 days.
+      - name: defaulter_from
+        description: Due date plus 56 days.
+      - name: dose_source
+        description: Where the dose evidence came from (CHW visit, vaccination card or caregiver recall).
+      - name: days_late
+        description: Days between the due date and the dose date. Negative means given early.
+      - name: status
+        description: >
+          given_on_time (within 28 days of due), given_late, given_date_unknown (recalled with no date),
+          not_yet_due, due, overdue (28+ days), defaulter (56+ days), waiting_previous_dose,
+          missed_aged_out (past the maximum age for the dose) or exited.
+      - name: needs_follow_up
+        description: True when status is overdue or defaulter.
+      - name: days_overdue
+        description: Days since the due date, for overdue and defaulter rows only.
+      - name: as_of_date
+        description: Reporting date the statuses were calculated for.
 
   - name: fct_doses
-    description: Every dose given, one row per child per milestone.
+    description: Every dose given, one row per child per milestone (the earliest record wins).
     columns:
       - name: child_id
+        description: Child who received the dose.
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_child')
                 field: child_id
+      - name: dose_date
+        description: Date the dose was given. Empty for doses recalled by the caregiver without a date.
+      - name: dose_month
+        description: First day of the month of dose_date; used for monthly reporting.
+      - name: visit_type
+        description: fixed_session (at the facility) or an outreach type.
+      - name: is_timely
+        description: True if given within 28 days of the due date.
+      - name: recorded_more_than_once
+        description: True if the same dose was recorded in more than one visit. Only the earliest is counted.
 
   - name: fct_visits
     description: Every visit submission, with ID matching, duplicate and GPS checks.
     columns:
       - name: instance_id
+        description: Kobo's unique ID for the submission.
         data_tests: [unique, not_null]
+      - name: load_method
+        description: bulk_history (backfilled from files) or api (extracted from the Kobo API).
+      - name: child_id_entered
+        description: The child ID as typed by the CHW.
+      - name: child_id
+        description: The child ID after typo correction and duplicate merging.
       - name: id_match
+        description: exact, or typo_corrected when the typed ID was one character away from a single registered child at the same facility.
         data_tests:
           - accepted_values:
               arguments:
                 values: [exact, typo_corrected]
               config:
                 severity: warn
+      - name: is_duplicate_submission
+        description: True if the same visit was submitted more than once (e.g. after a sync retry). Excluded from counts.
+      - name: dose_was_due
+        description: True if a dose was due at the time of the visit.
+      - name: missed_reason
+        description: Why a due dose was not given, e.g. stockout, caregiver refused, child sick.
+      - name: km_from_chw_facility
+        description: Distance in km between the visit GPS point and the CHW's facility.
+      - name: is_gps_out_of_range
+        description: True if the visit is more than 15 km from the CHW's facility (gps_max_km_from_facility in the thresholds seed). A data-quality check, not proof of wrongdoing.
 
   - name: fct_stock_weekly
-    description: Weekly vaccine stock per facility with low-stock, stockout, wastage and reconciliation flags.
+    description: Weekly vaccine stock per facility and vaccine, with low-stock, stockout, wastage and reconciliation flags.
+    columns:
+      - name: expected_closing
+        description: opening + received - used - wasted.
+      - name: reconciliation_gap
+        description: closing - expected_closing. Non-zero means the stock count does not add up.
+      - name: avg_weekly_use_4wk
+        description: Average doses used per week over the last 4 weeks.
+      - name: days_of_stock
+        description: Closing stock divided by average daily use over the last 4 weeks; how many days the stock will last.
+      - name: wastage_pct_4wk
+        description: Doses wasted as a percentage of doses used, over 4 weeks. Thresholds differ by vaccine (10-dose measles vials waste more).
+      - name: is_low_stock
+        description: True if days_of_stock is below 14 (low_stock_days in the thresholds seed).
 
   - name: mart_facility_monthly
-    description: Monthly doses per facility against targets, in the monthly DHIS2 report layout.
+    description: >
+      Monthly doses per facility against targets, in the layout of the monthly DHIS2 (NHMIS) immunisation report.
+      Counts every dose with a known date.
+    columns:
+      - name: target_infants
+        description: Monthly target number of infants for the facility, from the targets table in Airtable.
+      - name: penta3_coverage_pct
+        description: Penta3 doses given in the month divided by target_infants, times 100. Can exceed 100 when catching up.
+      - name: mcv1_coverage_pct
+        description: MCV1 doses given in the month divided by target_infants, times 100.
+      - name: penta3_fixed
+        description: Penta3 doses given at fixed facility sessions.
+      - name: penta3_outreach
+        description: Penta3 doses given during outreach or home visits.
 
   - name: fct_flags
     description: The follow-up list. One row per open issue with category, recommended action and owner.
     columns:
       - name: rule_id
+        description: The action rule that raised the flag (R01-R18 in the action_rules seed).
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('action_rules')
                 field: rule_id
+      - name: entity_type
+        description: What the flag is about, e.g. child, chw or facility.
+      - name: entity_id
+        description: ID of the child, CHW or facility the flag is about.
+      - name: finding
+        description: Plain-language description of what was found.
+      - name: recommended_action
+        description: What should be done, from the action_rules seed.
+      - name: owner_role
+        description: Who should act, e.g. CHW, supervisor or cold-chain officer.
