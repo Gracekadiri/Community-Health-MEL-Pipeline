@@ -1,7 +1,7 @@
-"""Run the nightly pipeline: extract Kobo, extract Airtable, then dbt build.
+"""Run the nightly pipeline: extract Kobo, extract Airtable, check source freshness, then dbt build.
 
 Each step runs in turn; if one fails, the run stops and exits with an error,
-so Cloud Run marks the execution as failed and sends an alert.
+so the scheduler marks the run as failed and sends an alert.
 """
 
 import argparse
@@ -16,6 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 STEPS = [
     ("extract_kobo", [sys.executable, "scripts/04_extract_kobo.py"]),
     ("extract_airtable", [sys.executable, "scripts/05_extract_airtable.py"]),
+    ("source_freshness", ["dbt", "source", "freshness"]),
     ("dbt_build", ["dbt", "build"]),
 ]
 

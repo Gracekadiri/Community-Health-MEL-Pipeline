@@ -6,5 +6,15 @@ sources:
     tables:
       - name: kobo_submissions
         description: One row per Kobo submission; payload holds the record as received.
+        config:
+          loaded_at_field: submitted_at
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 4, period: day}
       - name: airtable_records
         description: One row per Airtable record from the reference bases.
+        config:
+          loaded_at_field: last_seen_at
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 3, period: day}

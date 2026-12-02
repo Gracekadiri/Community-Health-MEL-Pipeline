@@ -1,5 +1,5 @@
 community_health_mel:
-  target: dev
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
   outputs:
     dev:
       type: postgres
@@ -10,3 +10,16 @@ community_health_mel:
       dbname: "{{ env_var('DB_NAME') }}"
       schema: silver
       threads: 4
+
+    prod:
+      type: postgres
+      host: "{{ env_var('DB_HOST') }}"
+      port: "{{ env_var('DB_PORT') | as_number }}"
+      user: dbt_transformer
+      password: "{{ env_var('DBT_TRANSFORMER_PASSWORD') }}"
+      dbname: "{{ env_var('DB_NAME') }}"
+      schema: silver
+      threads: 4
+      sslmode: require
+      retries: 3
+      connect_timeout: 30
