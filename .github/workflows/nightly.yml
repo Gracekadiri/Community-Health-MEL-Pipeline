@@ -50,6 +50,7 @@ jobs:
           DB_HOST: ${{ secrets.DB_HOST }}
           DB_PORT: "5432"
           DB_NAME: chmel
+          DBT_TARGET: prod
           PGSSLMODE: require
           ETL_WRITER_PASSWORD: ${{ secrets.ETL_WRITER_PASSWORD }}
           DBT_TRANSFORMER_PASSWORD: ${{ secrets.DBT_TRANSFORMER_PASSWORD }}
@@ -64,7 +65,7 @@ jobs:
           PII_HASH_KEY: ${{ secrets.PII_HASH_KEY }}
         run: |
           docker run --rm \
-            -e DB_HOST -e DB_PORT -e DB_NAME -e PGSSLMODE \
+            -e DB_HOST -e DB_PORT -e DB_NAME -e DBT_TARGET -e PGSSLMODE \
             -e ETL_WRITER_PASSWORD -e DBT_TRANSFORMER_PASSWORD \
             -e KOBO_SERVER -e KOBO_TOKEN \
             -e KOBO_REGISTRATION_UID -e KOBO_VISIT_UID -e KOBO_STOCK_UID \
