@@ -16,6 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 STEPS = [
     ("extract_kobo", [sys.executable, "scripts/04_extract_kobo.py"]),
     ("extract_airtable", [sys.executable, "scripts/05_extract_airtable.py"]),
+    ("reconcile_sources", [sys.executable, "scripts/06_reconcile_sources.py"]),
     ("source_freshness", ["dbt", "source", "freshness"]),
     ("dbt_build", ["dbt", "build"]),
 ]
