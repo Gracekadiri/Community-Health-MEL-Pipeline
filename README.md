@@ -81,9 +81,9 @@ Plus `unique`, `not_null`, `accepted_values` and `relationships` tests on the mo
 
 **Coverage** shows year-to-date Penta1, Penta3, Measles 1 and Measles 2 coverage against the 90% target, a map of zero-dose children by state, the same by LGA, and the monthly trend.
 
-![Week View](docs/images/week_view.png)
+![Week View](docs/week_view.png)
 
-![Coverage](docs/images/coverage.png)
+![Coverage](docs/coverage.png)
 
 
 
